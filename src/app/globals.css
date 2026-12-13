@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-navy: var(--navy);
+  --color-navy2: var(--navy2);
+  --color-navy3: var(--navy3);
+  --color-search: var(--search);
+  --color-search-hover: var(--search-hover);
+  --color-yellow: var(--yellow);
+  --color-yellow-hover: var(--yellow-hover);
+  --color-orange-buy: var(--orange-buy);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-price-red: var(--price-red);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-green: var(--green);
+  --color-star: var(--star);
+  --font-sans: var(--font-sans);
+}
+
+:root {
+  --navy: #131921;
+  --navy2: #232f3e;
+  --navy3: #37475a;
+  --search: #febd69;
+  --search-hover: #f3a847;
+  --yellow: #ffd814;
+  --yellow-hover: #f7ca00;
+  --orange-buy: #ffa41c;
+  --link: #007185;
+  --link-hover: #c7511f;
+  --price-red: #cc0c39;
+  --bg: #eaeded;
+  --panel: #ffffff;
+  --border: #d5d9d9;
+  --text: #0f1111;
+  --muted: #565959;
+  --green: #067d62;
+  --star: #ffa41c;
+  --font-sans: Arial, "Helvetica Neue", Helvetica, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+a { color: var(--link); }
+a:hover { color: var(--link-hover); text-decoration: underline; }
+
+.nav-hover { border: 1px solid transparent; border-radius: 2px; }
+.nav-hover:hover { border-color: #fff; }
+
+.btn-yellow {
+  background: var(--yellow);
+  border: 1px solid #fcd200;
+  border-radius: 999px;
+  color: var(--text);
+  font-weight: 500;
+  transition: background 150ms ease-out, transform 120ms ease-out;
+}
+.btn-yellow:hover { background: var(--yellow-hover); }
+.btn-yellow:active { transform: scale(0.98); }
+.btn-yellow:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.btn-orange {
+  background: var(--orange-buy);
+  border: 1px solid #ff8f00;
+  border-radius: 999px;
+  color: var(--text);
+  font-weight: 500;
+  transition: background 150ms ease-out, transform 120ms ease-out;
+}
+.btn-orange:hover { background: #fa8900; }
+.btn-orange:active { transform: scale(0.98); }
+
+.btn-white {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  transition: background 150ms ease-out;
+}
+.btn-white:hover { background: #f7fafa; }
+
+.input-amz {
+  border: 1px solid #888c8c;
+  border-radius: 4px;
+  padding: 7px 10px;
+  width: 100%;
+  background: #fff;
+  color: var(--text);
+}
+.input-amz:focus { outline: 3px solid #007185; outline-offset: 0; border-color: #007185; box-shadow: 0 0 0 3px rgba(0,113,133,.25); }
+
+.card-amz {
+  background: var(--panel);
+  border-radius: 4px;
+  padding: 20px;
+}
+
+.price-dollars { font-size: 28px; font-weight: 500; line-height: 1; }
+.price-cents { font-size: 13px; vertical-align: top; position: relative; top: 4px; }
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
