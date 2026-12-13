@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { ok, handleError, readJson } from "@/lib/api";
 import { requireSession } from "@/lib/auth";
 import { wishlistSchema } from "@/lib/schemas";
 import { listWishlist, addWishlist, removeWishlist } from "@/lib/services/account-service";
 
 export async function GET() {
+  await connection();
   try { const s = await requireSession(); return ok(await listWishlist(s.userId)); }
   catch (e) { return handleError(e); }
 }

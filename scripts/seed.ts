@@ -137,12 +137,8 @@ async function main() {
     if (doc) productIds.set(p.slug, doc._id as mongoose.Types.ObjectId);
   }
 
-  // Addresses + payments for demo shopper
-  await Address.updateOne(
-    { seedKey: undefined, userId: shopper!._id, zip: "10001" },
-    { $setOnInsert: { userId: shopper!._id, label: "Home", fullName: "Demo Shopper", street: "350 5th Ave, Apt 12", city: "New York", state: "NY", zip: "10001", country: "United States", isDefault: true } },
-    { upsert: true },
-  );
+  // Addresses + payments for demo shopper (Address/PaymentMethod have no
+  // seedKey field; guard on existing count instead — still idempotent).
   const addrCount = await Address.countDocuments({ userId: shopper!._id });
   if (addrCount === 0) {
     await Address.create({ userId: shopper!._id, label: "Home", fullName: "Demo Shopper", street: "350 5th Ave, Apt 12", city: "New York", state: "NY", zip: "10001", country: "United States", isDefault: true });

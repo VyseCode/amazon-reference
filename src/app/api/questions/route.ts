@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { ok, handleError, readJson } from "@/lib/api";
 import { requireSession } from "@/lib/auth";
 import { questionSchema } from "@/lib/schemas";
 import { listQuestions, createQuestion } from "@/lib/services/review-service";
 
 export async function GET(request: Request) {
+  await connection();
   try {
     const sp = new URL(request.url).searchParams;
     return ok(await listQuestions(sp.get("productId") ?? ""));

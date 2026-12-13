@@ -1,7 +1,9 @@
+import { connection } from "next/server";
 import { ok, handleError } from "@/lib/api";
 import { listProducts } from "@/lib/services/product-service";
 
 export async function GET(request: Request) {
+  await connection();
   try {
     const sp = new URL(request.url).searchParams;
     const num = (k: string) => { const v = sp.get(k); return v ? Number(v) : undefined; };

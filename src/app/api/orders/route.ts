@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { ok, handleError, readJson } from "@/lib/api";
 import { requireSession } from "@/lib/auth";
 import { orderSchema } from "@/lib/schemas";
 import { placeOrder, listOrders } from "@/lib/services/order-service";
 
 export async function GET(request: Request) {
+  await connection();
   try {
     const s = await requireSession();
     const sp = new URL(request.url).searchParams;

@@ -142,10 +142,16 @@ export function Spinner({ label = "Loading…" }: { label?: string }) {
 }
 
 export function useNow(intervalMs = 1000) {
-  const [now, setNow] = useState(() => Date.now());
+  // Start at 0 (SSR/prerender-safe under cacheComponents); a 0ms timeout
+  // syncs to the real clock right after mount, then ticks on the interval.
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    const sync = window.setTimeout(() => setNow(Date.now()), 0);
     const t = window.setInterval(() => setNow(Date.now()), intervalMs);
-    return () => window.clearInterval(t);
+    return () => {
+      window.clearTimeout(sync);
+      window.clearInterval(t);
+    };
   }, [intervalMs]);
   return now;
 }
