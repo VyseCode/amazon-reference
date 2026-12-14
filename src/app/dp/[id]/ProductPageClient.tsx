@@ -55,6 +55,8 @@ export function ProductPageClient({ params }: { params: Promise<{ id: string }> 
   const [reviewForm, setReviewForm] = useState({ rating: 5, title: "", body: "" });
   const [questionText, setQuestionText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [alertTarget, setAlertTarget] = useState("");
+  const [myAlerts, setMyAlerts] = useState<{ id: string; type: string; targetCents?: number; status: string }[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -78,6 +80,10 @@ export function ProductPageClient({ params }: { params: Promise<{ id: string }> 
       const checked: Record<string, boolean> = {};
       bun.items.forEach((b) => { checked[b.id] = true; });
       setBundleChecked(checked);
+      try {
+        const mine = await api.get<{ id: string; type: string; targetCents?: number; status: string }[]>("/api/alerts").catch(() => []);
+        setMyAlerts((mine ?? []).filter((a) => a.status === "active"));
+      } catch { /* signed-out shoppers simply see no existing alerts */ }
       try {
         const prev: string[] = JSON.parse(window.localStorage.getItem("amazora-recent") ?? "[]");
         const next = [id, ...prev.filter((x) => x !== id)].slice(0, 12);
@@ -172,6 +178,41 @@ export function ProductPageClient({ params }: { params: Promise<{ id: string }> 
       setQuestions(qs);
     } catch (err) {
       toast.push(err instanceof Error ? err.message : "Could not post question.", "error");
+    }
+  }
+
+  async function setPriceAlert() {
+    if (!product) return;
+    const parsed = Number(alertTarget);
+    const targetCents = alertTarget.trim() && Number.isFinite(parsed) && parsed > 0
+      ? Math.round(parsed * 100)
+      : undefined;
+    try {
+      const created = await api.post<{ id: string; type: string; targetCents?: number; status: string }>("/api/alerts", {
+        productId: product.id,
+        type: "price_drop",
+        ...(targetCents !== undefined ? { targetCents } : {}),
+      });
+      setMyAlerts((prev) => [...prev.filter((a) => a.type !== "price_drop"), created]);
+      toast.push(`Price alert set${created.targetCents ? ` below $${(created.targetCents / 100).toFixed(2)}` : ""} (simulated)`);
+    } catch (e) {
+      toast.push(e instanceof Error ? e.message : "Could not set price alert.", "error");
+      if (e instanceof Error && /signed in/i.test(e.message)) router.push("/account/login");
+    }
+  }
+
+  async function setBackInStockAlert() {
+    if (!product) return;
+    try {
+      const created = await api.post<{ id: string; type: string; targetCents?: number; status: string }>("/api/alerts", {
+        productId: product.id,
+        type: "back_in_stock",
+      });
+      setMyAlerts((prev) => [...prev.filter((a) => a.type !== "back_in_stock"), created]);
+      toast.push("We'll notify you here when this is back in stock (simulated).");
+    } catch (e) {
+      toast.push(e instanceof Error ? e.message : "Could not set alert.", "error");
+      if (e instanceof Error && /signed in/i.test(e.message)) router.push("/account/login");
     }
   }
 
@@ -342,6 +383,29 @@ export function ProductPageClient({ params }: { params: Promise<{ id: string }> 
           >
             <HeartIcon size={16} /> Add to List
           </button>
+
+          <div className="mt-4 border-t border-border pt-3" aria-label="Price and stock alerts">
+            <p className="text-[13px] font-bold">Price &amp; stock alerts <span className="rounded bg-[#cc0c39] px-1.5 py-0.5 text-[11px] text-white">SIMULATED</span></p>
+            {product.stock > 0 ? (
+              <div className="mt-2">
+                <label className="block text-[12px] text-muted" htmlFor="alert-target">Notify me below (optional, defaults to −10%)</label>
+                <div className="mt-1 flex gap-2">
+                  <input id="alert-target" inputMode="decimal" placeholder={`$${(product.priceCents / 100).toFixed(2)}`} value={alertTarget} onChange={(e) => setAlertTarget(e.target.value.replace(/[^\d.]/g, ""))} className="input-amz" />
+                  <button type="button" onClick={() => void setPriceAlert()} className="btn-white shrink-0 px-3 py-1.5 text-[13px]">Set price alert</button>
+                </div>
+                {myAlerts.some((a) => a.type === "price_drop") ? (
+                  <p className="mt-1 text-[12px] text-green">Alert active{myAlerts.find((a) => a.type === "price_drop")?.targetCents ? ` below $${((myAlerts.find((a) => a.type === "price_drop")?.targetCents ?? 0) / 100).toFixed(2)}` : ""} — manage in <Link href="/account/alerts" className="underline">your alerts</Link>.</p>
+                ) : null}
+              </div>
+            ) : (
+              <div className="mt-2">
+                <button type="button" onClick={() => void setBackInStockAlert()} className="btn-yellow w-full px-4 py-2 text-[13px]">Notify me when back in stock</button>
+                {myAlerts.some((a) => a.type === "back_in_stock") ? (
+                  <p className="mt-1 text-[12px] text-green">You&apos;re on the list — manage in <Link href="/account/alerts" className="underline">your alerts</Link>.</p>
+                ) : null}
+              </div>
+            )}
+          </div>
         </aside>
       </div>
 
