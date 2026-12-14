@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { connectDB } from "../src/lib/db";
-import { User, Product, Address, PaymentMethod, Order, Review, Question, Wishlist, Cart } from "../src/models";
+import { User, Product, Address, PaymentMethod, Order, Review, Question, Wishlist, Cart, Subscription } from "../src/models";
 
 function mulberry32(seed: number) {
   return function () {
@@ -248,6 +248,30 @@ async function main() {
   await seedOrder("order-delivered-1", ["aurora-wireless-headphones", "volt-usb-c-cable"], "delivered", 12);
   await seedOrder("order-shipped-1", ["the-left-hand-of-code", "hardcover-notebook-set"], "shipped", 1);
 
+  // Active Subscribe & Save plan for the demo shopper (simulated — no charges).
+  const coffeeId = productIds.get("single-origin-coffee-beans");
+  if (coffeeId) {
+    const nextDeliveryAt = new Date(Date.now() + 18 * 86400000);
+    await Subscription.updateOne(
+      { seedKey: "subscription-coffee-monthly" },
+      {
+        $setOnInsert: {
+          seedKey: "subscription-coffee-monthly",
+          userId: shopper!._id,
+          productId: coffeeId,
+          variant: "",
+          quantity: 2,
+          frequency: "monthly",
+          discountPct: 15,
+          status: "active",
+          nextDeliveryAt,
+          skippedCount: 0,
+        },
+      },
+      { upsert: true },
+    );
+  }
+
   const counts = {
     users: await User.countDocuments({}),
     products: await Product.countDocuments({ active: true }),
@@ -258,6 +282,7 @@ async function main() {
     payments: await PaymentMethod.countDocuments({}),
     wishlist: await Wishlist.countDocuments({}),
     carts: await Cart.countDocuments({}),
+    subscriptions: await Subscription.countDocuments({}),
   };
   console.log("Seed complete:", counts);
   console.log("Demo shopper: shopper@amazora.demo / Demo1234!");

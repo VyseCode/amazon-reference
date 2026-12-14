@@ -147,3 +147,15 @@ export const becomeSellerSchema = z.object({}).strict();
 export const zipQuerySchema = z.object({
   zip: z.string().trim().regex(/^\d{5}(-\d{4})?$/, "Enter a valid 5-digit ZIP"),
 });
+
+export const subscriptionFrequencySchema = z.enum(["monthly", "every2months", "every3months"]);
+
+export const subscriptionPatchSchema = z
+  .object({
+    status: z.enum(["active", "paused", "cancelled"]).optional(),
+    frequency: subscriptionFrequencySchema.optional(),
+    quantity: z.number().int().min(1).max(99).optional(),
+    action: z.enum(["pause", "resume", "skip_next", "cancel"]).optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: "Nothing to update" });

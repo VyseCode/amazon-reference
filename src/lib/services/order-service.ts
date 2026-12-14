@@ -6,6 +6,7 @@ import { publish } from "@/lib/events";
 import { paymentAdapter } from "@/lib/adapters/payment";
 import { getCartView, effectiveUnitCents, FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_CENTS, TAX_PCT } from "@/lib/services/cart-service";
 import { estimateDates } from "@/lib/delivery";
+import { upsertSubscriptionFromOrder } from "@/lib/services/subscription-service";
 
 function trackingFor(status: string, placedAt: Date) {
   const steps = [
@@ -110,6 +111,23 @@ export async function placeOrder(userId: string, addressId: string, paymentId: s
     trackingSteps: trackingFor("placed", new Date()),
     estimatedDelivery: new Date(est.toISO),
   });
+
+  // Persist recurring plans for Subscribe & Save lines (simulated — no
+  // recurring charges; nextDeliveryAt is computed/displayed only).
+  // Cancelling this order later does NOT delete the subscription.
+  for (const item of orderItems) {
+    if (!item.subscribe) continue;
+    const p = byId.get(String(item.productId));
+    await upsertSubscriptionFromOrder({
+      userId,
+      productId: String(item.productId),
+      variant: item.variant,
+      quantity: item.quantity,
+      frequency: item.subscribeFrequency || "monthly",
+      discountPct: (p?.subscribeDiscountPct as number) ?? 0,
+      orderId: String(order._id),
+    });
+  }
 
   // Clear purchased items from cart (keep saved-for-later).
   const { Cart } = await import("@/models");

@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { registerSchema, loginSchema, cartItemSchema, reviewSchema, addressSchema, paymentSchema, sellerProductSchema } from "../src/lib/schemas";
+import { registerSchema, loginSchema, cartItemSchema, reviewSchema, addressSchema, paymentSchema, sellerProductSchema, subscriptionPatchSchema } from "../src/lib/schemas";
 import { effectiveUnitCents, FREE_SHIPPING_THRESHOLD_CENTS } from "../src/lib/services/cart-service";
+import { transitionStatus, nextDeliveryFor, addMonths } from "../src/lib/services/subscription-service";
 import { zoneForZip, estimateDates } from "../src/lib/delivery";
 import { isTestCard, cardBrand } from "../src/lib/adapters/payment";
 import { escapeRegex, clampInt, formatMoney } from "../src/lib/serialize";
@@ -88,6 +89,39 @@ test("clampInt and pagination clamp server-side", () => {
   const p = parsePagination(new URLSearchParams("page=99999&limit=9999"));
   assert.equal(p.limit, 48);
   assert.equal(p.page, 10000);
+});
+
+test("subscription patch schema validates actions and rejects unknown fields", () => {
+  assert.equal(subscriptionPatchSchema.parse({ action: "pause" }).action, "pause");
+  assert.equal(subscriptionPatchSchema.parse({ frequency: "every2months" }).frequency, "every2months");
+  assert.equal(subscriptionPatchSchema.parse({ quantity: 3 }).quantity, 3);
+  assert.throws(() => subscriptionPatchSchema.parse({}));
+  assert.throws(() => subscriptionPatchSchema.parse({ action: "explode" }));
+  assert.throws(() => subscriptionPatchSchema.parse({ quantity: 0 }));
+  assert.throws(() => subscriptionPatchSchema.parse({ quantity: 2, hacker: true }));
+});
+
+test("subscription status transitions enforce lifecycle rules", () => {
+  assert.equal(transitionStatus("active", "pause"), "paused");
+  assert.equal(transitionStatus("paused", "resume"), "active");
+  assert.equal(transitionStatus("active", "skip_next"), "active");
+  assert.equal(transitionStatus("active", "cancel"), "cancelled");
+  assert.equal(transitionStatus("paused", "cancel"), "cancelled");
+  assert.throws(() => transitionStatus("paused", "pause"));
+  assert.throws(() => transitionStatus("active", "resume"));
+  assert.throws(() => transitionStatus("paused", "skip_next"));
+  // cancelled is terminal
+  assert.throws(() => transitionStatus("cancelled", "resume"));
+  assert.throws(() => transitionStatus("cancelled", "pause"));
+  assert.throws(() => transitionStatus("cancelled", "cancel"));
+});
+
+test("subscription next delivery advances by frequency months", () => {
+  const from = new Date("2026-01-15T00:00:00.000Z");
+  assert.equal(nextDeliveryFor("monthly", from).toISOString().slice(0, 10), "2026-02-15");
+  assert.equal(nextDeliveryFor("every2months", from).toISOString().slice(0, 10), "2026-03-15");
+  assert.equal(nextDeliveryFor("every3months", from).toISOString().slice(0, 10), "2026-04-15");
+  assert.equal(addMonths(from, 1).getMonth(), 1);
 });
 
 test("formatMoney renders integer cents", () => {
