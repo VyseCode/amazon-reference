@@ -3,6 +3,7 @@ import { ApiError } from "@/lib/api";
 import { Order, Product, User } from "@/models";
 import { serialize } from "@/lib/serialize";
 import { publish } from "@/lib/events";
+import { evaluateAlertsForProduct } from "@/lib/services/alert-service";
 
 export async function requireSeller(userId: string) {
   await connectDB();
@@ -46,8 +47,19 @@ export async function updateSellerProduct(userId: string, productId: string, pat
   await requireSeller(userId);
   const doc = await Product.findOne({ _id: productId, sellerId: userId });
   if (!doc) throw new ApiError("Product not found.", 404, "NOT_FOUND");
+  const prevStock = doc.stock as number;
+  const prevPrice = doc.priceCents as number;
   Object.assign(doc, patch);
   await doc.save();
+  // Fan out price-drop / back-in-stock alerts synchronously on the write
+  // path (simulated in-app notifications only — no email/SMS/cron).
+  if (doc.priceCents !== prevPrice || doc.stock !== prevStock) {
+    await evaluateAlertsForProduct(productId, {
+      priceCents: doc.priceCents as number,
+      stock: doc.stock as number,
+      prevStock,
+    });
+  }
   return serialize(doc.toJSON() as never);
 }
 

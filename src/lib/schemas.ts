@@ -159,3 +159,18 @@ export const subscriptionPatchSchema = z
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: "Nothing to update" });
+
+export const priceAlertCreateSchema = z
+  .object({
+    productId: objectId,
+    type: z.enum(["price_drop", "back_in_stock"]),
+    // Optional for price_drop: the service defaults to current price −10%.
+    targetCents: z.number().int().min(1).max(100000000).optional(),
+  })
+  .strict();
+
+export const priceAlertPatchSchema = z
+  .object({
+    status: z.enum(["dismissed", "active"]),
+  })
+  .strict();

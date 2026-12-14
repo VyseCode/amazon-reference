@@ -252,3 +252,21 @@ const subscriptionSchema = new Schema(
 subscriptionSchema.index({ userId: 1, status: 1, createdAt: -1 });
 subscriptionSchema.index({ userId: 1, productId: 1, variant: 1 }, { unique: true });
 export const Subscription: Model<InferSchemaType<typeof subscriptionSchema>> = cachedModel("Subscription", subscriptionSchema);
+
+const priceAlertSchema = new Schema(
+  {
+    seedKey: { type: String, unique: true, sparse: true },
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+    type: { type: String, enum: ["price_drop", "back_in_stock"], required: true },
+    targetCents: { type: Number, min: 1 },
+    status: { type: String, enum: ["active", "triggered", "dismissed"], default: "active" },
+    triggeredAt: { type: Date },
+    triggerPriceCents: { type: Number, min: 0 },
+  },
+  { timestamps: true, strict: true },
+);
+priceAlertSchema.index({ userId: 1, status: 1, createdAt: -1 });
+priceAlertSchema.index({ userId: 1, productId: 1, type: 1 }, { unique: true });
+priceAlertSchema.index({ productId: 1, status: 1, type: 1 });
+export const PriceAlert: Model<InferSchemaType<typeof priceAlertSchema>> = cachedModel("PriceAlert", priceAlertSchema);

@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { registerSchema, loginSchema, cartItemSchema, reviewSchema, addressSchema, paymentSchema, sellerProductSchema, subscriptionPatchSchema } from "../src/lib/schemas";
+import { registerSchema, loginSchema, cartItemSchema, reviewSchema, addressSchema, paymentSchema, sellerProductSchema, subscriptionPatchSchema, priceAlertCreateSchema } from "../src/lib/schemas";
 import { effectiveUnitCents, FREE_SHIPPING_THRESHOLD_CENTS } from "../src/lib/services/cart-service";
 import { transitionStatus, nextDeliveryFor, addMonths } from "../src/lib/services/subscription-service";
+import { shouldTrigger, defaultTargetCents } from "../src/lib/services/alert-service";
 import { zoneForZip, estimateDates } from "../src/lib/delivery";
 import { isTestCard, cardBrand } from "../src/lib/adapters/payment";
 import { escapeRegex, clampInt, formatMoney } from "../src/lib/serialize";
@@ -122,6 +123,36 @@ test("subscription next delivery advances by frequency months", () => {
   assert.equal(nextDeliveryFor("every2months", from).toISOString().slice(0, 10), "2026-03-15");
   assert.equal(nextDeliveryFor("every3months", from).toISOString().slice(0, 10), "2026-04-15");
   assert.equal(addMonths(from, 1).getMonth(), 1);
+});
+
+test("price alert schema allows omitted target (service defaults to -10%) and rejects unknown fields", () => {
+  const id = "507f1f77bcf86cd799439011";
+  assert.equal(priceAlertCreateSchema.parse({ productId: id, type: "back_in_stock" }).type, "back_in_stock");
+  assert.equal(priceAlertCreateSchema.parse({ productId: id, type: "price_drop" }).type, "price_drop");
+  assert.equal(priceAlertCreateSchema.parse({ productId: id, type: "price_drop", targetCents: 999 }).targetCents, 999);
+  assert.throws(() => priceAlertCreateSchema.parse({ productId: id, type: "price_drop", targetCents: 0 }));
+  assert.throws(() => priceAlertCreateSchema.parse({ productId: id, type: "back_in_stock", extra: 1 }));
+});
+
+test("default price-drop target is current price minus 10 percent", () => {
+  assert.equal(defaultTargetCents(1000), 900);
+  assert.equal(defaultTargetCents(18999), 17099);
+  assert.equal(defaultTargetCents(1), 1);
+});
+
+test("alert trigger evaluation covers price drop, restock, and inactive alerts", () => {
+  const drop = { type: "price_drop", targetCents: 900, status: "active" };
+  assert.equal(shouldTrigger(drop, { priceCents: 900, stock: 5 }), true);
+  assert.equal(shouldTrigger(drop, { priceCents: 899, stock: 5 }), true);
+  assert.equal(shouldTrigger(drop, { priceCents: 901, stock: 5 }), false);
+  assert.equal(shouldTrigger({ ...drop, status: "triggered" }, { priceCents: 100, stock: 5 }), false);
+  assert.equal(shouldTrigger({ ...drop, status: "dismissed" }, { priceCents: 100, stock: 5 }), false);
+  assert.equal(shouldTrigger({ type: "price_drop", targetCents: null, status: "active" }, { priceCents: 1, stock: 5 }), false);
+
+  const restock = { type: "back_in_stock", targetCents: null, status: "active" };
+  assert.equal(shouldTrigger(restock, { priceCents: 1000, stock: 3, prevStock: 0 }), true);
+  assert.equal(shouldTrigger(restock, { priceCents: 1000, stock: 3, prevStock: 2 }), false);
+  assert.equal(shouldTrigger(restock, { priceCents: 1000, stock: 0, prevStock: 0 }), false);
 });
 
 test("formatMoney renders integer cents", () => {

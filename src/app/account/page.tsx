@@ -11,6 +11,7 @@ const CARDS = [
   { href: "/account/addresses", title: "Your Addresses", body: "Add and edit shipping addresses." },
   { href: "/account/payments", title: "Payment methods", body: "Simulated test cards only." },
   { href: "/account/subscriptions", title: "Your Subscriptions", body: "Subscribe & Save plans — pause, skip, or cancel (simulated)." },
+  { href: "/account/alerts", title: "Price & stock alerts", body: "Price-drop and back-in-stock notifications (simulated)." },
   { href: "/wishlist", title: "Your Wishlist", body: "Saved items and move-to-cart." },
   { href: "/cart", title: "Your Cart", body: "Review items and savings." },
   { href: "/account/profile", title: "Profile & security", body: "Name and password settings." },
